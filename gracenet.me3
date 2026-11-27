@@ -1,0 +1,9 @@
+profileVersion = "v1"
+start_online = true
+
+[[supports]]
+game = "eldenring"
+
+# Gracenet online patch. me3 starts eldenring.exe directly, so EAC never runs.
+[[natives]]
+path = "gracenet_client.dll"
