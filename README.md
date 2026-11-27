@@ -39,7 +39,8 @@ Seamless (gracenet-seamless.zip). The `SeamlessCoop` folder must already be ther
 ELDEN RING
 └── Game
     ├── eldenring.exe
-    ├── SeamlessCoop\n    ├── gracenet_client.dll    <- new
+    ├── SeamlessCoop\
+    ├── gracenet_client.dll    <- new
     ├── gracenet.toml          <- new
     └── seamless-gracenet.me3  <- new
 ```
