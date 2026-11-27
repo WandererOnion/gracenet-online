@@ -3,6 +3,8 @@
 Play Elden Ring online on the GraceNet server: messages, bloodstains,
 summons and invasions. Works on its own or with Seamless Co-op.
 
+Join the Discord: https://discord.gg/9SppbVmXmq
+
 ## You need
 
 - Elden Ring, latest version
