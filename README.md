@@ -16,7 +16,7 @@ GraceNet is a free mod.
 1. In Steam: right-click Elden Ring > Manage > Browse local files, then open the `Game` folder. Seamless Co-op must already be there (the `SeamlessCoop` folder).
 2. Copy these 3 files into that `Game` folder:
    - `gracenet_client.dll`
-   - `gracenet.toml` (filled in with your server's address and keys)
+   - `gracenet.toml` (already set up for server.dark-souls.online)
    - `seamless-gracenet.me3`
 3. Open Steam, then double-click `seamless-gracenet.me3` to play.
 
