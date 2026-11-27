@@ -1,33 +1,56 @@
-# GraceNet Seamless Co-op add-on
+# GraceNet Seamless
 
 Play Seamless Co-op and still see (and leave) messages and bloodstains
-on a GraceNet server, shared with normal GraceNet players.
-
-GraceNet is a free mod.
+on the GraceNet server.
 
 ## You need
 
-- Elden Ring (Steam, latest version)
-- Seamless Co-op installed
-- [me3](https://github.com/garyttierney/me3) (mod launcher)
+- Elden Ring, latest version
+- Seamless Co-op already installed
+- me3 mod launcher: https://github.com/garyttierney/me3
+
+## Download
+
+Go to **Releases**.
 
 ## Install
 
-1. In Steam: right-click Elden Ring > Manage > Browse local files, then open the `Game` folder. Seamless Co-op must already be there (the `SeamlessCoop` folder).
-2. Copy these 3 files into that `Game` folder:
+1. In Steam, right-click Elden Ring > Manage > Browse local files.
+2. Open the `Game` folder. You should see `eldenring.exe` and the `SeamlessCoop` folder there.
+3. Unzip and copy these 3 files into that same `Game` folder:
    - `gracenet_client.dll`
-   - `gracenet.toml` (already set up for server.dark-souls.online)
+   - `gracenet.toml`
    - `seamless-gracenet.me3`
-3. Open Steam, then double-click `seamless-gracenet.me3` to play.
 
-Do not start with `ersc_launcher.exe` or Steam's Play button for this.
-Everyone in your Seamless group needs the same Seamless version and password, as usual.
+It should look like this:
 
-You never see your own messages on your other characters. That is normal game behavior.
+```
+ELDEN RING
+└── Game
+    ├── eldenring.exe
+    ├── SeamlessCoop\
+    ├── gracenet_client.dll    <- new
+    ├── gracenet.toml          <- new
+    └── seamless-gracenet.me3  <- new
+```
+
+Put them right next to `eldenring.exe`, not inside `SeamlessCoop` or any other folder.
+
+## Play
+
+1. Open Steam first.
+2. Double-click `seamless-gracenet.me3`.
+
+Don't start the game with `ersc_launcher.exe` or Steam's Play button.
+Everyone in your group needs the same Seamless version and password, as usual.
 
 ## If me3 says "Steam needs to be running"
 
-Create `%LOCALAPPDATA%\garyttierney\me3\config\me3.toml` with your own paths:
+This happens when Steam is installed somewhere unusual. Create this file (make the folders if they're missing):
+
+`%LOCALAPPDATA%\garyttierney\me3\config\me3.toml`
+
+Put this in it, with your own paths (keep the single quotes):
 
 ```toml
 steam_dir = 'D:\Steam'
@@ -37,7 +60,7 @@ exe = 'D:\Steam\steamapps\common\ELDEN RING\Game\eldenring.exe'
 skip_steam_init = true
 ```
 
-## Build
+## Build from source
 
 ```
 cargo +nightly build --release --target x86_64-pc-windows-msvc
