@@ -22,32 +22,54 @@ Go to **Releases** and pick one:
 
 1. In Steam, right-click Elden Ring > Manage > Browse local files.
 2. Open the `Game` folder. You should see `eldenring.exe` there.
-3. Unzip and copy the 3 files into that same `Game` folder.
+3. Extract the files from the selected archive.
 
-Normal (gracenet-player.zip):
+The simplest installation is to keep all three files together in the `Game` folder, next to `eldenring.exe`.
+
+Normal (`gracenet-player.zip`):
 
 ```
 ELDEN RING
 └── Game
     ├── eldenring.exe
     ├── gracenet_client.dll    <- new
-    ├── gracenet.toml          <- new
+    ├── gracenet_client.toml   <- new
     └── gracenet.me3           <- new
 ```
 
-Seamless (gracenet-seamless.zip). The `SeamlessCoop` folder must already be there:
+Seamless (`gracenet-seamless.zip`). The `SeamlessCoop` folder must already be there:
 
 ```
 ELDEN RING
 └── Game
     ├── eldenring.exe
-    ├── SeamlessCoop\
+    ├── SeamlessCoop/
     ├── gracenet_client.dll    <- new
-    ├── gracenet.toml          <- new
+    ├── gracenet_client.toml   <- new
     └── seamless-gracenet.me3  <- new
 ```
 
-Put them right next to `eldenring.exe`, not inside any other folder.
+### Optional: keep the DLL and TOML in a separate folder
+
+GraceNet now locates its TOML file and log relative to the loaded DLL, not relative to the game's working directory. You can therefore store the DLL and its TOML together in another local folder, for example:
+
+```
+D:\GameMods\GraceNet
+├── gracenet_client.dll
+├── gracenet_client.toml
+└── gracenet-client.log       <- created only when logging is enabled
+```
+
+Keep the `.me3` profile in the game's `Game` folder. In that profile, change the GraceNet entry under `[[natives]]` to the full path of the DLL. For example:
+
+```toml
+[[natives]]
+path = "D:/GameMods/GraceNet/gracenet_client.dll"
+```
+
+Replace the example path with the actual location on your computer. In the Seamless profile, leave the `SeamlessCoop/ersc.dll` entry unchanged; only change the GraceNet DLL entry.
+
+The new configuration filename is `gracenet_client.toml`. For compatibility with existing installations, the client will also read the old `gracenet.toml` filename from the DLL's directory when the new filename is absent.
 
 ## Play
 
@@ -56,6 +78,16 @@ Put them right next to `eldenring.exe`, not inside any other folder.
 
 Don't start the game with Steam's Play button or `ersc_launcher.exe`.
 Seamless players: everyone in your group needs the same Seamless version and password, as usual.
+
+## Configuration
+
+The `enable_logging` option in `gracenet_client.toml` controls GraceNet's diagnostic log:
+
+```toml
+enable_logging = true
+```
+
+Set it to `false` to disable GraceNet logging. When omitted, it defaults to `true` so existing TOML files continue to log as before. The log file is written next to `gracenet_client.dll`.
 
 ## If me3 says "Steam needs to be running"
 

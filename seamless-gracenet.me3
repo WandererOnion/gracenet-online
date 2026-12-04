@@ -4,9 +4,10 @@ start_online = true
 [[supports]]
 game = "eldenring"
 
-# Seamless Co-op + Gracenet. This file must sit in the ELDEN RING\Game folder.
+# Keep this profile in the ELDEN RING\\Game folder so this path resolves correctly.
 [[natives]]
 path = "SeamlessCoop/ersc.dll"
 
+# If the DLL is stored outside this profile's directory, use its absolute path here.
 [[natives]]
 path = "gracenet_client.dll"

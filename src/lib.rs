@@ -10,6 +10,9 @@ mod system;
 mod task;
 mod winhttp;
 
+use std::ffi::OsString;
+use std::os::windows::ffi::OsStringExt;
+use std::path::PathBuf;
 use std::thread::sleep;
 use std::{sync::Arc, thread::spawn, time::Duration};
 
@@ -26,12 +29,31 @@ use task::CSTaskImp;
 use thiserror::Error;
 use tracing_panic::panic_hook;
 use windows::core::PCSTR;
-use windows::Win32::System::LibraryLoader::GetModuleHandleA;
+use windows::Win32::Foundation::HMODULE;
+use windows::Win32::System::LibraryLoader::{GetModuleFileNameW, GetModuleHandleA};
 
 #[cfg(feature = "eldenring")]
 const APP_ID: u32 = 1245620;
 #[cfg(feature = "armoredcore6")]
 const APP_ID: u32 = 1888160;
+
+/// Resolve the directory containing this DLL, rather than relying on the game's
+/// current working directory (which ME3 sets to the directory containing eldenring.exe).
+#[cfg(not(feature = "lib"))]
+fn module_directory(hmodule: usize) -> Option<PathBuf> {
+    // Windows paths can exceed MAX_PATH. Use the extended-length path limit as the buffer size.
+    let mut buffer = vec![0u16; 32_768];
+    let length = unsafe {
+        GetModuleFileNameW(Some(HMODULE(hmodule as _)), &mut buffer)
+    };
+
+    if length == 0 || length as usize >= buffer.len() {
+        return None;
+    }
+
+    let module_path = PathBuf::from(OsString::from_wide(&buffer[..length as usize]));
+    module_path.parent().map(PathBuf::from)
+}
 
 /// Init for hooks and the like such that others can embed the client as a library.
 pub unsafe fn init(config: Config) {
@@ -88,14 +110,25 @@ pub unsafe fn init(config: Config) {
 
 #[no_mangle]
 #[cfg(not(feature = "lib"))]
-pub unsafe extern "C" fn DllMain(_hmodule: usize, reason: u32) -> bool {
+pub unsafe extern "C" fn DllMain(hmodule: usize, reason: u32) -> bool {
     if reason == 1 {
-        std::panic::set_hook(Box::new(panic_hook));
-        let appender = tracing_appender::rolling::never("./", "gracenet-client.log");
-        tracing_subscriber::fmt().with_writer(appender).init();
-        crash::hook();
+        let plugin_dir = module_directory(hmodule)
+            .or_else(|| std::env::current_dir().ok())
+            .unwrap_or_else(|| PathBuf::from("."));
 
-        init(config::read_config_file().unwrap_or_default());
+        // Read settings before creating the subscriber: disabled logging must not create
+        // a log file or install diagnostic exception/panic hooks.
+        let config = config::read_config_file(&plugin_dir).unwrap_or_default();
+
+        if config.enable_logging {
+            std::panic::set_hook(Box::new(panic_hook));
+            let appender =
+                tracing_appender::rolling::never(&plugin_dir, "gracenet-client.log");
+            tracing_subscriber::fmt().with_writer(appender).init();
+            crash::hook();
+        }
+
+        init(config);
     }
 
     true

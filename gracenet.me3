@@ -4,6 +4,6 @@ start_online = true
 [[supports]]
 game = "eldenring"
 
-# Gracenet online patch. me3 starts eldenring.exe directly, so EAC never runs.
+# If the DLL is stored outside this profile's directory, use its absolute path here.
 [[natives]]
 path = "gracenet_client.dll"
