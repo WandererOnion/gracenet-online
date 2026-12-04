@@ -4,7 +4,7 @@ start_online = true
 [[supports]]
 game = "eldenring"
 
-# Keep this profile in the ELDEN RING\\Game folder so this path resolves correctly.
+# Keep this profile in the ELDEN RING\Game folder so this path resolves correctly.
 [[natives]]
 path = "SeamlessCoop/ersc.dll"
 
