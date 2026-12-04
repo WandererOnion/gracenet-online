@@ -2,10 +2,10 @@
 use std::fs;
 #[cfg(not(feature = "lib"))]
 use std::path::Path;
-use serde::Deserialize;
 use std::fmt;
 
 use base64::prelude::*;
+use serde::Deserialize;
 
 #[cfg(not(feature = "lib"))]
 const CONFIG_FILE: &str = "gracenet_client.toml";
@@ -116,8 +116,8 @@ server_public_key = "server-public-test-value"
         let config: Config = toml::from_str(CONFIG_WITHOUT_LOGGING).unwrap();
         let output = format!("{config:?}");
 
-        assert!(!output.contains(&config.client_secret_key));
-        assert!(!output.contains(&config.server_public_key));
+        assert!(!output.contains(config.client_secret_key.as_str()));
+        assert!(!output.contains(config.server_public_key.as_str()));
         assert!(output.contains("[REDACTED]"));
     }
 
@@ -138,17 +138,11 @@ server_public_key = "server-public-test-value"
 
         let legacy_path = plugin_dir.join(LEGACY_CONFIG_FILE);
         fs::write(&legacy_path, CONFIG_WITHOUT_LOGGING).unwrap();
-        assert_eq!(
-            read_config_file(&plugin_dir).unwrap().host,
-            "localhost"
-        );
+        assert_eq!(read_config_file(&plugin_dir).unwrap().host, "localhost");
 
         let new_config = CONFIG_WITHOUT_LOGGING.replace("localhost", "new-config");
         fs::write(plugin_dir.join(CONFIG_FILE), new_config).unwrap();
-        assert_eq!(
-            read_config_file(&plugin_dir).unwrap().host,
-            "new-config"
-        );
+        assert_eq!(read_config_file(&plugin_dir).unwrap().host, "new-config");
 
         fs::remove_dir_all(plugin_dir).unwrap();
     }
