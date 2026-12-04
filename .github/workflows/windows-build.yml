@@ -21,9 +21,16 @@ jobs:
         run: cargo +nightly test --locked --target x86_64-pc-windows-msvc
       - name: Build release DLL
         run: cargo +nightly build --locked --release --target x86_64-pc-windows-msvc
-      - name: Upload Release DLL
+      - name: Prepare release package
+        shell: pwsh
+        run: |
+          $packageDir = "dist/gracenet-client-win64"
+          New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
+          Copy-Item "target/x86_64-pc-windows-msvc/release/gracenet_client.dll" -Destination "$packageDir/gracenet_client.dll" -ErrorAction Stop
+          Copy-Item "gracenet_client.toml" -Destination "$packageDir/gracenet_client.toml" -ErrorAction Stop
+      - name: Upload Release Package
         uses: actions/upload-artifact@v4
         with:
           name: gracenet-client-win64
-          path: target/x86_64-pc-windows-msvc/release/gracenet_client.dll
+          path: dist/gracenet-client-win64/
           if-no-files-found: error
