@@ -1,13 +1,11 @@
 #[cfg(not(feature = "lib"))]
 use std::fs;
-#[cfg(not(feature = "lib"))]
-use std::path;
 use serde::Deserialize;
 
 use base64::prelude::*;
 
 #[cfg(not(feature = "lib"))]
-const CONFIG_FILE: &str = "./gracenet.toml";
+const CONFIG_FILE: &str = "gracenet.toml";
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Config {
@@ -45,8 +43,6 @@ impl Config {
 
 #[cfg(not(feature = "lib"))]
 pub(crate) fn read_config_file() -> Option<Config> {
-    path::absolute(path::PathBuf::from(CONFIG_FILE))
-        .map(|p| fs::read_to_string(p).ok()).ok()
-        .flatten()
+    fs::read_to_string(crate::own_dir().join(CONFIG_FILE)).ok()
         .and_then(|f| toml::from_str(f.as_str()).ok())
 }

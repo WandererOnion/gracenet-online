@@ -1,4 +1,5 @@
 #![recursion_limit = "10000"]
+mod appraise;
 pub mod config;
 mod crash;
 mod eac;
@@ -54,6 +55,12 @@ pub unsafe fn init(config: Config) {
     // other/network/ folder.
     sodium::hook(&module, config.clone()).expect("Could not set up sodium hooks");
 
+    // Remember appraised bloodmessages across relogs so they cannot be rated again.
+    #[cfg(feature = "eldenring")]
+    if let Err(e) = appraise::hook(&module) {
+        tracing::error!("Could not set up appraise hook: {e}");
+    }
+
     // Spin up thread to wait for CSTaskImp to be initialized, then register a
     // task for our own message pump, such that it runs in lock-step with the
     // game's packet poll.
@@ -91,7 +98,7 @@ pub unsafe fn init(config: Config) {
 pub unsafe extern "C" fn DllMain(_hmodule: usize, reason: u32) -> bool {
     if reason == 1 {
         std::panic::set_hook(Box::new(panic_hook));
-        let appender = tracing_appender::rolling::never("./", "gracenet-client.log");
+        let appender = tracing_appender::rolling::never(own_dir(), "gracenet-client.log");
         tracing_subscriber::fmt().with_writer(appender).init();
         crash::hook();
 
@@ -99,6 +106,33 @@ pub unsafe extern "C" fn DllMain(_hmodule: usize, reason: u32) -> bool {
     }
 
     true
+}
+
+/// Folder this DLL lives in, so its files sit next to it (Game\GraceNet or Game).
+pub(crate) fn own_dir() -> std::path::PathBuf {
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::HMODULE;
+    use windows::Win32::System::LibraryLoader::{
+        GetModuleFileNameW, GetModuleHandleExW, GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+    };
+    let mut module = HMODULE::default();
+    let mut buf = [0u16; 1024];
+    unsafe {
+        if GetModuleHandleExW(
+            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+            PCWSTR(own_dir as usize as *const u16),
+            &mut module,
+        )
+        .is_ok()
+        {
+            let n = GetModuleFileNameW(Some(module), &mut buf) as usize;
+            if let Some(dir) = std::path::PathBuf::from(String::from_utf16_lossy(&buf[..n])).parent() {
+                return dir.to_path_buf();
+            }
+        }
+    }
+    std::path::PathBuf::from(".")
 }
 
 #[derive(Debug, Error)]
