@@ -7,19 +7,19 @@ this launcher route.
 
 INSTALL
 -------
-1. Open the ELDEN RING\\Game folder containing eldenring.exe.
+1. Open the ELDEN RING\Game folder containing eldenring.exe.
 2. Extract the package there. The default layout is:
 
      Game
      ├── eldenring.exe
-     ├── SeamlessCoop\\
+     ├── SeamlessCoop\
      │   └── ersc.dll
      ├── gracenet_launcher.exe
      ├── gracenet_launcher.toml
-     └── GraceNet\\
+     └── GraceNet\
          ├── gracenet_client.dll
          ├── gracenet_client.toml
-         └── mods\\
+         └── mods\
 
 3. Open gracenet_launcher.toml. The default is:
 
@@ -32,11 +32,11 @@ INSTALL
      plugin_dir = 'D:/GameMods/GraceNet'
 
    A single-quoted Windows path such as
-   'D:\\GameMods\\GraceNet' also works. Relative paths start from Game.
+   'D:\GameMods\GraceNet' also works. Relative paths start from Game.
 
 4. Open Steam, then double-click gracenet_launcher.exe.
 
-The launcher loads extra DLL mods from <plugin_dir>\\mods and its immediate
+The launcher loads extra DLL mods from <plugin_dir>\mods and its immediate
 subfolders, after GraceNet. It does not load ME3/ModEngine asset mods.
 
 ME3 ALTERNATIVE
