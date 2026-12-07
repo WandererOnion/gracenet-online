@@ -4,9 +4,10 @@ start_online = true
 [[supports]]
 game = "eldenring"
 
-# Seamless Co-op + Gracenet. This file must sit in the ELDEN RING\Game folder.
+# Load Seamless first so GraceNet can detect ersc.dll and defer P2P handling.
 [[natives]]
 path = "SeamlessCoop/ersc.dll"
 
+# Default location. Replace with the absolute DLL path for an external plugin directory.
 [[natives]]
-path = "gracenet_client.dll"
+path = "GraceNet/gracenet_client.dll"
