@@ -1,7 +1,0 @@
-# Only change "host" if the server address changes.
-host = "server.dark-souls.online"
-client_secret_key = "/mFU91bGDB5DMF/V6/hanEN7+jzV3coji5pOSZ7igsM="
-server_public_key = "epUj2ezSlK1MQ7wdOrBF0W9FltnJVQqC+ELcM+dTpRc="
-
-port = 10901
-enable_ssl = false  # required, or the client silently ignores this file
