@@ -11,6 +11,7 @@ mod system;
 mod task;
 mod winhttp;
 
+use std::path::PathBuf;
 use std::thread::sleep;
 use std::{sync::Arc, thread::spawn, time::Duration};
 
@@ -78,9 +79,8 @@ pub unsafe fn init(config: Config) {
         steam::register_callback(1251, |request: &SteamNetworkingMessagesSessionRequest_t| {
             tracing::info!("SteamNetworkingMessagesSessionRequest.");
 
-            let remote = unsafe { request.m_identityRemote.__bindgen_anon_1.m_steamID64 };
             if !SteamAPI_ISteamNetworkingMessages_AcceptSessionWithUser(
-                SteamAPI_SteamNetworkingMessages_SteamAPI_v002(),
+                SteamAPI_SteamNetworkingMessagesMessages_SteamAPI_v002(),
                 &request.m_identityRemote,
             ) {
                 tracing::error!("Could not accept messaging session");
@@ -97,27 +97,41 @@ pub unsafe fn init(config: Config) {
 #[cfg(not(feature = "lib"))]
 pub unsafe extern "C" fn DllMain(_hmodule: usize, reason: u32) -> bool {
     if reason == 1 {
-        std::panic::set_hook(Box::new(panic_hook));
-        let appender = tracing_appender::rolling::never(own_dir(), "gracenet-client.log");
-        tracing_subscriber::fmt().with_writer(appender).init();
-        crash::hook();
+        // The DLL owns its configuration, logs and appraisal history. This also works when
+        // the launcher loads it from an external plugin directory.
+        let plugin_dir = own_dir();
+        let config = config::read_config_file(&plugin_dir).unwrap_or_default();
 
-        init(config::read_config_file().unwrap_or_default());
+        if config.enable_logging {
+            std::panic::set_hook(Box::new(panic_hook));
+            let appender =
+                tracing_appender::rolling::never(&plugin_dir, "gracenet-client.log");
+            tracing_subscriber::fmt().with_writer(appender).init();
+            crash::hook();
+        }
+
+        init(config);
     }
 
     true
 }
 
-/// Folder this DLL lives in, so its files sit next to it (Game\GraceNet or Game).
-pub(crate) fn own_dir() -> std::path::PathBuf {
+/// Folder this DLL lives in (Game\\GraceNet or an external plugin directory).
+/// Use the address of this function to identify the containing module.
+pub(crate) fn own_dir() -> PathBuf {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::HMODULE;
     use windows::Win32::System::LibraryLoader::{
         GetModuleFileNameW, GetModuleHandleExW, GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
         GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
     };
+
     let mut module = HMODULE::default();
-    let mut buf = [0u16; 1024];
+    // Use the extended Windows path limit rather than MAX_PATH.
+    let mut buffer = vec![0u16; 32_768];
+
     unsafe {
         if GetModuleHandleExW(
             GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
@@ -126,13 +140,17 @@ pub(crate) fn own_dir() -> std::path::PathBuf {
         )
         .is_ok()
         {
-            let n = GetModuleFileNameW(Some(module), &mut buf) as usize;
-            if let Some(dir) = std::path::PathBuf::from(String::from_utf16_lossy(&buf[..n])).parent() {
-                return dir.to_path_buf();
+            let length = GetModuleFileNameW(Some(module), &mut buffer) as usize;
+            if length > 0 && length < buffer.len() {
+                let path = PathBuf::from(OsString::from_wide(&buffer[..length]));
+                if let Some(dir) = path.parent() {
+                    return dir.to_path_buf();
+                }
             }
         }
     }
-    std::path::PathBuf::from(".")
+
+    PathBuf::from(".")
 }
 
 #[derive(Debug, Error)]
@@ -143,7 +161,7 @@ pub enum InitError {
     #[error("Could not convert between RVA and VA. {0}")]
     AddressConversion(pelite::Error),
 
-    #[error("Could not convert find import. import = {0}")]
+    #[error("Could not find import. import = {0}")]
     MissingImport(&'static str),
 
     #[error("Windows error. {0}")]
