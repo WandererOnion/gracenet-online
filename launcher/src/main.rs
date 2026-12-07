@@ -32,9 +32,9 @@ fn wide(path: &Path) -> Vec<u16> {
     path.as_os_str().encode_wide().chain([0]).collect()
 }
 
-/// Read the launcher-specific plugin directory. A missing file keeps the upstream
-/// default (Game\\GraceNet); relative paths are resolved from the Game directory.
-fn configured_plugin_dir(game: &Path) -> Result<PathBuf, String> {
+/// Read the launcher-specific plugin directory. A missing setting keeps the
+/// upstream default (Game\\GraceNet); relative paths are resolved from Game.
+fn configured_plugin_dir(game: &Path) -> std::result::Result<PathBuf, String> {
     let config_path = game.join(LAUNCHER_CONFIG);
     let contents = match std::fs::read_to_string(&config_path) {
         Ok(contents) => contents,
@@ -46,6 +46,17 @@ fn configured_plugin_dir(game: &Path) -> Result<PathBuf, String> {
         }
     };
 
+    parse_plugin_dir(&contents, game).map_err(|error| {
+        format!("Invalid {}: {error}", config_path.display())
+    })
+}
+
+/// Parse the single launcher setting. Use a quoted TOML string; single quotes
+/// allow normal Windows backslashes without escape sequences.
+fn parse_plugin_dir(
+    contents: &str,
+    game: &Path,
+) -> std::result::Result<PathBuf, String> {
     let raw_value = contents
         .lines()
         .map(str::trim)
@@ -53,13 +64,11 @@ fn configured_plugin_dir(game: &Path) -> Result<PathBuf, String> {
         .find_map(|line| {
             let (key, value) = line.split_once('=')?;
             (key.trim() == "plugin_dir").then_some(value.trim())
-        })
-        .ok_or_else(|| {
-            format!(
-                "{} must contain plugin_dir = 'path'.",
-                config_path.display()
-            )
-        })?;
+        });
+
+    let Some(raw_value) = raw_value else {
+        return Ok(game.join(DEFAULT_PLUGIN_DIR));
+    };
 
     let path_text = raw_value
         .strip_prefix('\'')
@@ -69,12 +78,7 @@ fn configured_plugin_dir(game: &Path) -> Result<PathBuf, String> {
                 .strip_prefix('"')
                 .and_then(|value| value.split_once('"').map(|(path, _)| path))
         })
-        .ok_or_else(|| {
-            format!(
-                "The plugin_dir value in {} must be quoted.",
-                config_path.display()
-            )
-        })?;
+        .ok_or_else(|| "plugin_dir must be a quoted path.".to_string())?;
 
     if path_text.trim().is_empty() {
         return Err("plugin_dir cannot be empty.".to_string());
@@ -91,21 +95,22 @@ fn run() -> std::result::Result<(), String> {
         .ok_or_else(|| "Could not determine the Game folder.".to_string())?
         .to_path_buf();
     let exe = game.join("eldenring.exe");
+    let seamless_dll = game.join(SEAMLESS_DLL);
     let plugin_dir = configured_plugin_dir(&game)?;
+    let client_dll = plugin_dir.join(CLIENT_DLL);
 
     for (label, path) in [
-        ("eldenring.exe", exe.as_path()),
-        (SEAMLESS_DLL, game.join(SEAMLESS_DLL).as_path()),
-        (CLIENT_DLL, plugin_dir.join(CLIENT_DLL).as_path()),
+        ("eldenring.exe", &exe),
+        (SEAMLESS_DLL, &seamless_dll),
+        (CLIENT_DLL, &client_dll),
     ] {
         if !path.is_file() {
             return Err(format!(
-                "Missing {}. Check the Game folder and {}.",
+                "Missing {label}: {}. Check the Game folder and {}.",
                 path.display(),
                 LAUNCHER_CONFIG
             ));
         }
-        let _ = label;
     }
 
     // Run eldenring.exe directly (no EAC) without Steam relaunching it.
@@ -256,12 +261,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn launcher_uses_game_gracenet_folder_by_default() {
+    fn launcher_defaults_to_game_gracenet_folder() {
         let game = Path::new(r"C:\ELDEN RING\Game");
-        assert_eq!(
-            configured_plugin_dir_from_contents(None, game),
-            game.join("GraceNet")
-        );
+        assert_eq!(parse_plugin_dir("", game).unwrap(), game.join("GraceNet"));
     }
 
     #[test]
@@ -276,40 +278,5 @@ mod tests {
         let game = Path::new(r"C:\ELDEN RING\Game");
         let path = parse_plugin_dir("plugin_dir = 'Mods/GraceNet'", game).unwrap();
         assert_eq!(path, game.join("Mods/GraceNet"));
-    }
-
-    fn configured_plugin_dir_from_contents(contents: Option<&str>, game: &Path) -> PathBuf {
-        contents
-            .and_then(|value| parse_plugin_dir(value, game).ok())
-            .unwrap_or_else(|| game.join(DEFAULT_PLUGIN_DIR))
-    }
-
-    fn parse_plugin_dir(contents: &str, game: &Path) -> Result<PathBuf, String> {
-        let raw_value = contents
-            .lines()
-            .map(str::trim)
-            .filter(|line| !line.is_empty() && !line.starts_with('#'))
-            .find_map(|line| {
-                let (key, value) = line.split_once('=')?;
-                (key.trim() == "plugin_dir").then_some(value.trim())
-            })
-            .ok_or_else(|| "Missing plugin_dir setting.".to_string())?;
-
-        let path_text = raw_value
-            .strip_prefix('\'')
-            .and_then(|value| value.split_once('\'').map(|(path, _)| path))
-            .or_else(|| {
-                raw_value
-                    .strip_prefix('"')
-                    .and_then(|value| value.split_once('"').map(|(path, _)| path))
-            })
-            .ok_or_else(|| "plugin_dir must be quoted.".to_string())?;
-
-        if path_text.trim().is_empty() {
-            return Err("plugin_dir cannot be empty.".to_string());
-        }
-
-        let path = PathBuf::from(path_text);
-        Ok(if path.is_absolute() { path } else { game.join(path) })
     }
 }
