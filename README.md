@@ -48,7 +48,7 @@ plugin_dir = 'D:/GameMods/GraceNet'
 ```
 
 Relative paths are resolved from the `Game` folder. A single-quoted Windows
-path such as `'D:\\GameMods\\GraceNet'` also works.
+path such as `'D:\GameMods\GraceNet'` also works.
 
 4. Start Steam, then double-click `gracenet_launcher.exe`.
 
@@ -58,7 +58,7 @@ the same time.
 
 ### Optional extra DLL mods
 
-Put extra DLL mods into `<plugin_dir>\\mods`. The launcher loads DLL files
+Put extra DLL mods into `<plugin_dir>\mods`. The launcher loads DLL files
 there and in their immediate subfolders, after GraceNet. It does not replace
 ME3/ModEngine for loading asset mods.
 
