@@ -80,7 +80,7 @@ pub unsafe fn init(config: Config) {
             tracing::info!("SteamNetworkingMessagesSessionRequest.");
 
             if !SteamAPI_ISteamNetworkingMessages_AcceptSessionWithUser(
-                SteamAPI_SteamNetworkingMessagesMessages_SteamAPI_v002(),
+                SteamAPI_SteamNetworkingMessages_SteamAPI_v002(),
                 &request.m_identityRemote,
             ) {
                 tracing::error!("Could not accept messaging session");
