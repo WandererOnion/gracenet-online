@@ -1,0 +1,6 @@
+# Folder containing gracenet_client.dll and gracenet_client.toml.
+# Keep the default for Game\\GraceNet, or change this to an external folder.
+plugin_dir = 'GraceNet'
+
+# Example external path:
+# plugin_dir = 'D:/GameMods/GraceNet'
