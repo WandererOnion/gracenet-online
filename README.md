@@ -3,89 +3,120 @@
 Play Elden Ring online on the GraceNet server: messages, bloodstains,
 summons and invasions. Works on its own or with Seamless Co-op.
 
-Join the Discord: [[https://discord.gg/9SppbVmXmq](https://discord.gg/VJD644ckvQ)]
+Join the Discord: https://discord.gg/VJD644ckvQ
 
 ## You need
 
-- Elden Ring, latest version
-- me3 mod launcher: https://github.com/garyttierney/me3 (only for the normal version)
-- Seamless Co-op (only for the Seamless version, which needs no me3)
+- Elden Ring (Steam, latest version)
+- Seamless Co-op for the Seamless version
+- Steam must be running before starting the game
 
-## Download
+## Seamless Co-op: recommended launcher
 
-Go to **Releases** and pick one:
+The upstream 0.2.0 add-on provides its own launcher, so ME3 is not required
+for this route. The launcher starts the game suspended, loads Seamless Co-op
+first, then loads GraceNet. This order is intentional.
 
-- `gracenet-player.zip` for normal online play (no Seamless)
-- `gracenet-seamless.zip` if you play Seamless Co-op
-
-## Install
-
-1. In Steam, right-click Elden Ring > Manage > Browse local files.
-2. Open the `Game` folder. You should see `eldenring.exe` there.
-3. Unzip and copy everything into that same `Game` folder.
-
-Normal (gracenet-player.zip):
+1. Open the Elden Ring `Game` folder (the folder containing `eldenring.exe`).
+2. Extract the package so it has this default layout:
 
 ```
-ELDEN RING
-└── Game
-    ├── eldenring.exe
-    ├── gracenet_client.dll    <- new
-    ├── gracenet.toml          <- new
-    └── gracenet.me3           <- new
+Game
+├── eldenring.exe
+├── SeamlessCoop\
+│   └── ersc.dll
+├── gracenet_launcher.exe
+├── gracenet_launcher.toml
+└── GraceNet\
+    ├── gracenet_client.dll
+    ├── gracenet_client.toml
+    └── mods\
 ```
 
-Seamless (gracenet-seamless.zip). The `SeamlessCoop` folder must already be there:
-
-```
-ELDEN RING
-└── Game
-    ├── eldenring.exe
-    ├── SeamlessCoop\
-    ├── GraceNet\              <- new folder
-    │   ├── gracenet_client.dll
-    │   ├── gracenet.toml
-    │   └── mods\              <- optional extra DLL mods
-    └── gracenet_launcher.exe  <- new
-```
-
-Put them right next to `eldenring.exe`, not inside any other folder.
-Extra mods: put a mod's `.dll` (or its whole folder) into `GraceNet\mods`; the launcher loads every `.dll` in there.
-
-Updating from the old me3 Seamless version: delete `gracenet_client.dll`, `gracenet.toml` and `seamless-gracenet.me3` from the `Game` folder.
-
-## Play
-
-1. Open Steam first.
-2. Double-click `gracenet.me3` (normal) or `gracenet_launcher.exe` (Seamless).
-
-Don't start the game with Steam's Play button or `ersc_launcher.exe`.
-Seamless players: everyone in your group needs the same Seamless version and password, as usual.
-
-## If me3 says "Steam needs to be running"
-
-This happens when Steam is installed somewhere unusual. Create this file (make the folders if they're missing):
-
-`%LOCALAPPDATA%\garyttierney\me3\config\me3.toml`
-
-Put this in it, with your own paths (keep the single quotes):
+3. Open `gracenet_launcher.toml` beside the launcher. By default it contains:
 
 ```toml
-steam_dir = 'D:\Steam'
-
-[game.eldenring]
-exe = 'D:\Steam\steamapps\common\ELDEN RING\Game\eldenring.exe'
-skip_steam_init = true
+plugin_dir = 'GraceNet'
 ```
+
+The path points to the folder containing `gracenet_client.dll` and
+`gracenet_client.toml`. You may move the whole `GraceNet` folder to any
+other plugin directory and set an absolute path, for example:
+
+```toml
+plugin_dir = 'D:/GameMods/GraceNet'
+```
+
+Relative paths are resolved from the `Game` folder. A single-quoted Windows
+path such as `'D:\\GameMods\\GraceNet'` also works.
+
+4. Start Steam, then double-click `gracenet_launcher.exe`.
+
+Do not start the game with Steam's Play button or `ersc_launcher.exe` when
+using this launcher. Do not run this launcher and the ME3 profile below at
+the same time.
+
+### Optional extra DLL mods
+
+Put extra DLL mods into `<plugin_dir>\\mods`. The launcher loads DLL files
+there and in their immediate subfolders, after GraceNet. It does not replace
+ME3/ModEngine for loading asset mods.
+
+## Optional ME3 route
+
+For users who need ME3 to manage their other mods, the repository also
+contains `seamless-gracenet.me3`. It loads `SeamlessCoop/ersc.dll` first,
+then GraceNet. Change the second `[[natives]]` path to the absolute path of
+your external `gracenet_client.dll` when it is not inside the Game folder.
+Use either this ME3 route or `gracenet_launcher.exe`, never both together.
+
+The ME3 profile is an alternative compatibility route; the recommended
+upstream route is the dedicated launcher.
+
+## GraceNet client configuration
+
+The configuration file is stored next to the DLL and is named
+`gracenet_client.toml`. The client also accepts the older upstream name
+`gracenet.toml` as a fallback; the new filename takes precedence when both
+are present.
+
+`enable_logging` controls GraceNet diagnostic output:
+
+```toml
+enable_logging = true
+```
+
+Set it to `false` to prevent creation of `gracenet-client.log` and disable
+GraceNet's diagnostic panic/exception hooks. If omitted, it defaults to
+`true` for compatibility with existing configs.
+
+The client redacts both key fields from its `Debug` output. Keep the
+configuration file in the same folder as the DLL.
+
+The new appraisal hook stores already-rated bloodmessage keys in
+`gracenet-rated.txt` beside the DLL. This is separate from Elden Ring
+character save data.
+
+## Normal online play
+
+The normal (non-Seamless) version continues to use `gracenet.me3` and the
+ME3 launcher. Follow the upstream release package layout for that mode.
 
 ## Build from source
 
-```
-cargo +nightly build --release --target x86_64-pc-windows-msvc
+Build the client DLL:
+
+```powershell
+cargo +nightly test --locked --target x86_64-pc-windows-msvc
+cargo +nightly build --locked --release --target x86_64-pc-windows-msvc
 ```
 
-The DLL ends up in `target/x86_64-pc-windows-msvc/release/gracenet_client.dll`.
-Build the launcher the same way from the `launcher` folder.
+Build the Seamless launcher:
+
+```powershell
+cargo +nightly test --locked --manifest-path launcher/Cargo.toml --target x86_64-pc-windows-msvc
+cargo +nightly build --locked --release --manifest-path launcher/Cargo.toml --target x86_64-pc-windows-msvc
+```
 
 ## License
 
