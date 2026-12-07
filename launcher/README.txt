@@ -1,42 +1,57 @@
-SEAMLESS CO-OP + GRACENET ADD-ON  (version 0.2.0)
-=================================================
+SEAMLESS CO-OP + GRACENET ADD-ON (upstream 0.2.0)
+====================================================
 
-Play Seamless Co-op and still see (and leave) messages and bloodstains
-on the GraceNet server.
-
-You need: Elden Ring (Steam, latest version) and Seamless Co-op installed.
-No me3 needed.
-
+The launcher starts Elden Ring directly, then injects Seamless Co-op first
+and GraceNet second. Steam must already be running. ME3 is not required for
+this launcher route.
 
 INSTALL
 -------
-1. In Steam: right-click Elden Ring > Manage > Browse local files.
-   Open the Game folder. Seamless Co-op must already be there
-   (the SeamlessCoop folder).
-2. Copy everything from this zip into that Game folder:
+1. Open the ELDEN RING\\Game folder containing eldenring.exe.
+2. Extract the package there. The default layout is:
 
      Game
      ├── eldenring.exe
-     ├── SeamlessCoop\
-     ├── GraceNet\               <- new folder
-     │   ├── gracenet_client.dll
-     │   ├── gracenet.toml
-     │   └── mods\               <- put extra DLL mods here
-     └── gracenet_launcher.exe   <- new
+     ├── SeamlessCoop\\
+     │   └── ersc.dll
+     ├── gracenet_launcher.exe
+     ├── gracenet_launcher.toml
+     └── GraceNet\\
+         ├── gracenet_client.dll
+         ├── gracenet_client.toml
+         └── mods\\
 
-   Extra mods: put a mod's .dll (or its whole folder, like FullDrop\)
-   into GraceNet\mods. The launcher loads every .dll in there.
+3. Open gracenet_launcher.toml. The default is:
 
-3. Open Steam, then double-click gracenet_launcher.exe to play.
+     plugin_dir = 'GraceNet'
 
-Steam's Play button still starts the normal official game. The GraceNet
-files only load when you use gracenet_launcher.exe.
+   The selected folder must contain gracenet_client.dll and
+   gracenet_client.toml. You may move the complete GraceNet folder anywhere
+   and put its absolute path in this file, for example:
 
-Everyone in your Seamless group needs the same Seamless version and
-password, as usual.
+     plugin_dir = 'D:/GameMods/GraceNet'
 
-Updating from the old me3 version: you can delete gracenet_client.dll,
-gracenet.toml and seamless-gracenet.me3 from the Game folder.
+   A single-quoted Windows path such as
+   'D:\\GameMods\\GraceNet' also works. Relative paths start from Game.
 
-Note: you never see your own messages on your other characters.
-That is normal game behavior. Other players see them fine.
+4. Open Steam, then double-click gracenet_launcher.exe.
+
+The launcher loads extra DLL mods from <plugin_dir>\\mods and its immediate
+subfolders, after GraceNet. It does not load ME3/ModEngine asset mods.
+
+ME3 ALTERNATIVE
+---------------
+The repository also includes seamless-gracenet.me3 for users who need ME3
+to manage their other mods. Set its second [[natives]] path to the absolute
+path of gracenet_client.dll when using an external plugin directory.
+
+Use either the launcher or the ME3 profile, never both at once.
+
+CONFIGURATION
+-------------
+The client config is gracenet_client.toml beside the DLL. Older gracenet.toml
+files are still accepted as a fallback. Set enable_logging = false to stop
+GraceNet's log file and diagnostic panic/exception hooks. The default is true.
+
+The appraise hook stores bloodmessage appraisal keys in
+gracenet-rated.txt beside the DLL. This file is separate from game saves.
