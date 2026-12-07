@@ -1,0 +1,51 @@
+name: Windows build
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Test GraceNet client
+        run: cargo +nightly test --locked --target x86_64-pc-windows-msvc
+
+      - name: Test GraceNet launcher
+        run: cargo +nightly test --locked --manifest-path launcher/Cargo.toml --target x86_64-pc-windows-msvc
+
+      - name: Build GraceNet client DLL
+        run: cargo +nightly build --locked --release --target x86_64-pc-windows-msvc
+
+      - name: Build Seamless launcher
+        run: cargo +nightly build --locked --release --manifest-path launcher/Cargo.toml --target x86_64-pc-windows-msvc
+
+      - name: Prepare release package
+        shell: pwsh
+        run: |
+          $packageDir = "dist/gracenet-seamless-win64"
+          $pluginDir = "$packageDir/GraceNet"
+          New-Item -ItemType Directory -Path $pluginDir -Force | Out-Null
+          New-Item -ItemType Directory -Path "$pluginDir/mods" -Force | Out-Null
+          Copy-Item "target/x86_64-pc-windows-msvc/release/gracenet_client.dll" -Destination "$pluginDir/gracenet_client.dll" -ErrorAction Stop
+          Copy-Item "gracenet_client.toml" -Destination "$pluginDir/gracenet_client.toml" -ErrorAction Stop
+          Copy-Item "launcher/target/x86_64-pc-windows-msvc/release/gracenet_launcher.exe" -Destination "$packageDir/gracenet_launcher.exe" -ErrorAction Stop
+          Copy-Item "gracenet_launcher.toml" -Destination "$packageDir/gracenet_launcher.toml" -ErrorAction Stop
+
+      - name: Upload release package
+        uses: actions/upload-artifact@v4
+        with:
+          name: gracenet-seamless-win64
+          path: dist/gracenet-seamless-win64/
+          if-no-files-found: error
